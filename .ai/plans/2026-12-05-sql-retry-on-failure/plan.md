@@ -56,3 +56,8 @@ Il `DbContext` ritenta da solo le operazioni quando SQL Server è indisponibile 
 - [x] `errorNumbersToAdd` passa da `null` a `[0]` per coprire SQL Server spento visto da un container Linux
 - [x] Build 0 errori; test 269 superati, 1 ignorato; `dotnet format` sul progetto core exit 0
 - [x] Prova da container Linux verso porta chiusa: `RetryLimitExceededException` dopo 118 s; `CanConnectAsync` risponde `false` dopo 72 s
+
+## Estensione 2: niente retry nei controlli di stato e avvio (approvata dall'utente in chat)
+- File: `MailroomExecutionStrategy.cs` (nuovo), `MailroomDbContext.cs` (`SkipRetry`), `MailroomProviderExtensions.cs`, `DatabaseStartupService.cs`, `MailroomExecutionStrategyTests.cs` (nuovo)
+- [x] Build 0 errori; test 271 superati, 1 ignorato; `dotnet format` sui tre progetti exit 0
+- [x] API in container Linux con SQL irraggiungibile: controllo di avvio concluso in circa 14 s, poi API in ascolto in stato degradato

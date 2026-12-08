@@ -34,10 +34,11 @@ public static class MailroomProviderExtensions
                 {
                     sql.MigrationsAssembly(typeof(MailroomDbContext).Assembly.GetName().Name);
                     // Ritenta le operazioni durante le brevi indisponibilità di SQL Server (es. riavvio del servizio)
-                    sql.EnableRetryOnFailure(
-                        maxRetryCount: MaxRetryCount,
-                        maxRetryDelay: TimeSpan.FromSeconds(MaxRetryDelaySeconds),
-                        errorNumbersToAdd: _additionalTransientErrorNumbers);
+                    sql.ExecutionStrategy(dependencies => new MailroomExecutionStrategy(
+                        dependencies,
+                        MaxRetryCount,
+                        TimeSpan.FromSeconds(MaxRetryDelaySeconds),
+                        _additionalTransientErrorNumbers));
                 });
             options.UseQueryTrackingBehavior(QueryTrackingBehavior.NoTracking);
             options.EnableSensitiveDataLogging();
