@@ -51,3 +51,8 @@ Il `DbContext` ritenta da solo le operazioni quando SQL Server è indisponibile 
 ## Esito
 - Build 0 errori; test 269 superati, 1 ignorato (`MailboxLockSqlTests`), 0 falliti; `dotnet format` sul progetto core exit 0.
 - Verifica finale non isolata (stessa sessione che ha scritto la modifica).
+
+## Estensione del 2026-12-08 (approvata dall'utente in chat)
+- [x] `errorNumbersToAdd` passa da `null` a `[0]` per coprire SQL Server spento visto da un container Linux
+- [x] Build 0 errori; test 269 superati, 1 ignorato; `dotnet format` sul progetto core exit 0
+- [x] Prova da container Linux verso porta chiusa: `RetryLimitExceededException` dopo 118 s; `CanConnectAsync` risponde `false` dopo 72 s

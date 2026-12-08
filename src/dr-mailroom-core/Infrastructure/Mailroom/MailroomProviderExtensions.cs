@@ -16,6 +16,12 @@ public static class MailroomProviderExtensions
     /// <summary>Attesa massima, in secondi, tra un tentativo e il successivo (backoff esponenziale).</summary>
     private const int MaxRetryDelaySeconds = 30;
 
+    /// <summary>
+    /// Codici da ritentare oltre a quelli che EF considera transitori. 0: connessione TCP fallita vista da un
+    /// container Linux (SQL Server spento o in riavvio). È un codice generico: ritenta anche altri errori senza numero.
+    /// </summary>
+    private static readonly int[] _additionalTransientErrorNumbers = [0];
+
     /// <summary>Registra la factory del DbContext (usata da servizi singleton e job) e il DbContext scoped.</summary>
     public static IServiceCollection AddMailroomProvider(this IServiceCollection services, IConfiguration configuration)
     {
@@ -31,7 +37,7 @@ public static class MailroomProviderExtensions
                     sql.EnableRetryOnFailure(
                         maxRetryCount: MaxRetryCount,
                         maxRetryDelay: TimeSpan.FromSeconds(MaxRetryDelaySeconds),
-                        errorNumbersToAdd: null);
+                        errorNumbersToAdd: _additionalTransientErrorNumbers);
                 });
             options.UseQueryTrackingBehavior(QueryTrackingBehavior.NoTracking);
             options.EnableSensitiveDataLogging();
