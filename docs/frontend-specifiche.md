@@ -299,14 +299,15 @@ Frase calcolata: totale delle mail del periodo e quota del mittente più attivo 
 | Colonna | Campo | Ordinamento (`sortBy`) |
 |---|---|---|
 | Mittente | `senderAddress`, sotto `senderName` | `SenderAddress` |
-| Mail | `mailCount` | `MailCount` (predefinito, decrescente) |
-| Più recente | `lastReceivedAtUtc` in `<time datetime>` + `lastSubject` | `LastReceivedAt` |
+| Mail | `mailCount` | `MailCount` |
+| Più recente | `lastReceivedAtUtc` in `<time datetime>` + `lastSubject` | `LastReceivedAt` (predefinito, decrescente) |
 | Più vecchia | `firstReceivedAtUtc` in `<time datetime>` + `firstSubject` | `FirstReceivedAt` |
 
 - Intestazioni `<button>` con `aria-sort`: stessa colonna → inverte il verso; colonna nuova → dalla A per il mittente, dal valore più alto o più recente per le altre.
 - Ricerca sul mittente con debounce di 300 ms (`search`, solo sull'indirizzo); ricerca e ordinamento tornano a pagina 1.
 - Oggetti resi **solo come testo**, troncati a 80 caratteri con il testo completo nel `title`; oggetto vuoto → "(senza oggetto)".
 - Su schermi stretti la tabella scorre in orizzontale.
+- Paginazione: oltre a "Precedente" e "Successiva", casella "Pagina _ di N" per saltare a una pagina (Invio o uscita dalla casella); numero fuori intervallo → prima o ultima pagina, valore non intero → nessun cambio. Vale anche per le griglie delle mail di un mittente e di un filtro.
 - Le risposte arrivate fuori ordine (ricerca veloce, cambio casella) si scartano.
 - `totalCount: 0` → "Nessuna mail per questa casella", "Nessuna mail in questo anno" oppure "Nessun mittente per la ricerca". **404** → la casella non esiste più: avviso e nuovo elenco delle caselle.
 
@@ -383,4 +384,4 @@ Sono tutti i path esposti dalla Fase 15 (`/openapi/v1.json`).
 - Codice: `src/dr-mailroom-api/Endpoints/`, `src/dr-mailroom-api/Dto/`, `src/dr-mailroom-api/Validators/`, `src/dr-mailroom-api/Services/MailboxService.cs`
 - Architettura: [architettura.md](architettura.md)
 
-*Revisione v1.6 — 2026-10-21 22:50 — claude-opus-5-5 — cronologia su richiesta*
+*Revisione v1.8 — 2026-12-08 12:13 — claude-sonnet-5-5 — tabella mittenti ordinata per ultima ricezione, salto diretto a una pagina*
