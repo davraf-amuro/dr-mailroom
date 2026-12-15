@@ -15,7 +15,7 @@ Serve a chi sviluppa la SPA: per ogni vista elenca dati, azioni, endpoint e casi
 | Repository | [dr-mailroom-fe](https://github.com/davraf-amuro/dr-mailroom-fe), separato dal backend; pacchetto di linee guida `dr-fe` |
 | Rilascio | container nginx dedicato, separato da `dr-mailroom-api` |
 | Indirizzo locale | `http://localhost:5173` (default di `Mailroom:Frontend:BaseUrl`) |
-| Backend | `http://localhost:5180`, solo REST JSON sotto `/api/v1` |
+| Backend | `http://localhost:5180`, solo REST JSON sotto `/api/v1`. Dagli altri dispositivi della rete: `http://mailroom.spectre.local/api/`, tramite nginx-proxy (stessa origine del frontend) |
 | Client HTTP | generato da `GET /openapi/v1.json`; la documentazione interattiva è su `/scalar/v1` |
 
 Il frontend **non** notifica l'utente delle allerte: quel compito spetta a un software esterno (vedi "Endpoint non usati dal frontend").
@@ -187,7 +187,7 @@ Il pulsante **"Prova sulle mail già lette"** è nel form. Chiama `POST /api/v1/
 - La risposta `FilterPreviewDto` contiene `totalMatches` e le 50 mail più recenti (`MessageSummaryDto`: mittente, oggetto, data, allegati, posta inviata).
 - Ogni riga con `isSent = true` ha il badge **"Posta inviata"** (testo e icona). Il filtro lavora comunque anche quelle mail (D20).
 - Non scrive nulla e non chiama Gmail: lavora solo sulle mail già indicizzate.
-- Ogni riga con `hasAttachments = true` ha un link **"Allegati salvati"**, che apre `GET /api/v1/messages/{id}/attachments` (404 = nessun allegato salvato).
+- Ogni riga con `hasAttachments = true` ha un link **"Allegati salvati"**, che apre `GET /api/v1/messages/{id}/attachments` (404 = nessun allegato salvato). Ogni allegato porta `clerkJob` e `clerkNotifiedAtUtc`: il dialogo mostra se la richiesta a dr-clerk è in attesa o inviata.
 - Il risultato va in una regione `aria-live="polite"`: "12 mail corrispondono".
 
 ### Riapplicare un filtro allo storico
@@ -385,4 +385,4 @@ Sono tutti i path esposti dalla Fase 15 (`/openapi/v1.json`).
 - Codice: `src/dr-mailroom-api/Endpoints/`, `src/dr-mailroom-api/Dto/`, `src/dr-mailroom-api/Validators/`, `src/dr-mailroom-api/Services/MailboxService.cs`
 - Architettura: [architettura.md](architettura.md)
 
-*Revisione v1.9 — 2026-12-15 16:00 — claude-opus-5-5 — select del job di dr-clerk nel form del filtro. v1.8: tabella mittenti ordinata per ultima ricezione, salto diretto a una pagina*
+*Revisione v2.0 — 2026-12-15 18:00 — claude-opus-5-5 — accesso via nginx-proxy, stato dr-clerk degli allegati. v1.9: select del job di dr-clerk nel form del filtro. v1.8: tabella mittenti ordinata per ultima ricezione, salto diretto a una pagina*

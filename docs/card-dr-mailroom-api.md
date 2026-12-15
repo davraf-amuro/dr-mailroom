@@ -7,7 +7,7 @@ Espone 7 endpoint group: `Status`, `Mailboxes`, `Filters`, `Runs`, `Stats`, `Ale
 - **Progetto:** dr-mailroom-api
 - **Solution:** dr-mailroom.slnx
 - **Workspace:** dr-mailroom.code-workspace (cartella superiore al repository)
-- **Repository:**
+- **Repository:** https://github.com/davraf-amuro/dr-mailroom
 - **Tipo Applicazione:** Minimal API (.NET 10) + scheduler Quartz nello stesso host
 - **Pattern Architetturale:** Minimal API + Service + Provider + Scalar
 - **Versione Corrente:**
@@ -50,6 +50,7 @@ Espone 7 endpoint group: `Status`, `Mailboxes`, `Filters`, `Runs`, `Stats`, `Ale
 | Serilog.Enrichers.Thread | 4.0.0 | `ThreadId` nei log |
 | Serilog.Sinks.Console | 6.1.1 | Log su console |
 | Serilog.Sinks.File | 7.0.0 | Log su file giornaliero |
+| Serilog.Sinks.Graylog | 3.1.1 | Log su Graylog (GELF UDP), attivato in container |
 | SimpleAuthenticationTools | 3.1.27 | Autenticazione con chiave API |
 | TinyHelpers.AspNetCore | 4.2.18 | ProblemDetails ed exception handler di default |
 
@@ -65,11 +66,14 @@ Espone 7 endpoint group: `Status`, `Mailboxes`, `Filters`, `Runs`, `Stats`, `Ale
 | Identity provider | Google OAuth 2.0 | HTTPS (redirect browser) | Client OAuth; ritorno su `Mailroom:Gmail:RedirectUri` | Consenso dell'utente e refresh token per casella |
 | Frontend | `dr-mailroom-fe` (`Mailroom:Frontend:BaseUrl`) | HTTP | Chiave API (`x-api-key`) | CORS e redirect dopo il collegamento della casella |
 | Consumer | Software esterno di notifica | HTTP | Chiave API (`x-api-key`) | Legge le allerte da notificare e le marca consumate |
+| API REST | dr-clerk (`Mailroom:Clerk:BaseUrl`, facoltativo) | HTTP | Chiave API (`Mailroom:Clerk:ApiKey`, header `X-Api-Key`) | Avvia il job che estrae i dati dagli allegati salvati dai filtri |
+| Log | Graylog (`graylog:12201`, rete `graylog-net`) | GELF su UDP | — | Raccolta centralizzata dei log in container |
 
 ## Configurazione e Hosting
 - **Entrypoint:** `src/dr-mailroom-api/Program.cs`
 - **Ambiente Test:** Docker locale (`docker-compose.yml`, container `dr-mailroom-api`, porta host 5180)
 - **Ambiente Produzione:** Docker locale (`docker-compose.yml`, container `dr-mailroom-api`, porta host 5180)
+- **Reti Docker:** `graylog-net` (Graylog, dr-clerk) e `spectre-net` (nginx-proxy: `http://mailroom.spectre.local/api/` inoltra al container); entrambe esterne, create dai rispettivi stack
 - **URL Scalar (dev):** `http://localhost:5180/scalar/v1` (profilo `http`; `https://localhost:7143/scalar/v1` con il profilo `https`)
 
 ## Documentazione API
@@ -78,4 +82,4 @@ Espone 7 endpoint group: `Status`, `Mailboxes`, `Filters`, `Runs`, `Stats`, `Ale
 - **Versioni Supportate:** v1
 
 ---
-*Revisione v1.0 — 2026-10-08 22:49 — claude-opus-5-5*
+*Revisione v1.1 — 2026-12-15 18:00 — claude-opus-5-5 — Graylog, dr-clerk, reti Docker, repository*

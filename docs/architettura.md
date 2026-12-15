@@ -4,7 +4,7 @@ dr-mailroom è un servizio .NET che legge una o più caselle Gmail **in sola let
 
 L'unica eccezione alla sola lettura la decide l'utente: **"Elimina tutte"** sposta nel cestino di Gmail le mail ricevute da un mittente (D21). Usa un permesso Gmail separato, chiesto a parte per ogni casella; la lettura non lo vede mai.
 
-Il servizio gira da solo secondo un cron configurabile. Un giro si può anche avviare a mano via API. Il frontend è un progetto separato: qui c'è solo la sua specifica ([frontend-specifiche.md](frontend-specifiche.md)).
+Il servizio gira da solo secondo un cron configurabile. Un giro si può anche avviare a mano via API. Il frontend è un progetto separato ([dr-mailroom-fe](https://github.com/davraf-amuro/dr-mailroom-fe)): qui c'è solo la sua specifica ([frontend-specifiche.md](frontend-specifiche.md)).
 
 Fonte delle decisioni: il piano `.ai/plans/2026-10-02-mailroom-gmail-reader/plan.md`, nato dal tavolo `/dr-warroom` del 2026-10-02 e dalle risposte del proprietario.
 
@@ -26,6 +26,8 @@ flowchart LR
     keys[("Key ring<br/>Data Protection")]
     fe["dr-mailroom-fe<br/>SPA Vue 3 su nginx"]
     ext["Software esterno<br/>notifiche all'utente"]
+    clerk["dr-clerk<br/>estrazione dati dai PDF"]
+    graylog[("Graylog<br/>log centralizzati")]
 
     core -- "OAuth2, lettura" --> gmail
     core -- "EF Core" --> sql
@@ -33,6 +35,8 @@ flowchart LR
     api -- "cifra/decifra refresh token" --> keys
     fe -- "REST JSON /api/v1" --> api
     ext -- "GET /api/v1/alerts<br/>POST .../consume" --> api
+    core -- "POST /api/v1/jobs/{job}" --> clerk
+    api -- "log GELF UDP" --> graylog
 ```
 
 | Componente | Ruolo |
@@ -44,6 +48,8 @@ flowchart LR
 | File system allegati | Cartella radice configurabile, montata come volume nel container |
 | Key ring Data Protection | Chiavi che cifrano i refresh token; su volume, **fuori** dal database |
 | `dr-mailroom-fe` | SPA Vue 3 in un proprio container nginx: repo [dr-mailroom-fe](https://github.com/davraf-amuro/dr-mailroom-fe), direzione visiva in [design.md](../.ai/plans/2026-10-08-dr-mailroom-fe/design.md) |
+| dr-clerk | Servizio esterno che estrae i dati dai PDF salvati; dr-mailroom gli chiede di avviare un job ([Come si avvia dr-clerk](#come-si-avvia-dr-clerk)) |
+| Graylog | Raccoglie i log dell'API in container (GELF su UDP); facoltativo |
 | Software esterno | Legge le allerte non consumate e avvisa l'utente; fuori scope |
 
 ---
@@ -91,7 +97,7 @@ flowchart LR
 | T8 | Lock | Un giro alla volta per casella con `sp_getapplock`: risorsa `mailbox:<id>`, timeout 0, owner `Session` su una connessione dedicata aperta per tutto il giro. Casella occupata: il giro schedulato la salta (log), la richiesta manuale riceve 409 |
 | T9 | Resilienza | Parallelismo per casella; per casella, produttore sequenziale verso Gmail e coda FIFO bounded elaborata da `MaxParallelMessages` consumatori, ognuno con il proprio scope. Limitatore di quota (token bucket, `QuotaUnitsPerMinute`) per sessione, condiviso da produttore e consumatori. Retry con backoff esponenziale su 5xx (1, 2, 4, 8 s) e su quota superata, 429 o 403 `rateLimitExceeded`/`userRateLimitExceeded` (10, 20, 40, 80 s) |
 | T10 | Allegati | Root configurabile + sottocartella per filtro, relativa alla root (niente path assoluti dall'utente). Nome `yyyyMMdd-HHmmss_<mittente>_<nomefile>` sanificato, senza path traversal, con suffisso numerico su collisione. Limite di dimensione. SHA-256. UNIQUE `(MessageId, PartId)`: un allegato non si scrive mai due volte |
-| T11 | Database | SQL Server esistente, EF Core con migration. Nessun trigger, nessuna stored procedure custom (`sp_getapplock` è di sistema) |
+| T11 | Database | SQL Server esistente, EF Core con migration. Nessun trigger, nessuna stored procedure custom (`sp_getapplock` è di sistema). Guasti transitori (per esempio un riavvio di SQL Server) ritentati da `MailroomExecutionStrategy`: fino a 6 tentativi con attesa massima di 30 secondi, incluso il codice 0 (connessione TCP fallita da container Linux). I controlli di stato e di avvio non ritentano (`SkipRetry`): devono rispondere subito |
 | T12 | Google Cloud | App OAuth pubblicata **"In production"** (non verificata, uso personale): in "Testing" il refresh token scade dopo 7 giorni. `invalid_grant` → `Mailbox.Status = TokenRevoked` + `LastError` visibile |
 
 ---
@@ -105,7 +111,7 @@ Vengono dalle istruzioni dei pacchetti `dr-minimalapi`, `dr-efdb` e `dr-guidelin
 | C1 | URL | Endpoint sotto `api/v{version:apiVersion}/<gruppo>` (oggi `v1`), definiti in `Endpoints/*Mapping.cs`, con metadata OpenAPI completi. Documentazione con Scalar, non Swagger UI |
 | C2 | Callback OAuth | Versionato: `http://localhost:5180/api/v1/mailboxes/connect/callback`. Va registrato identico in Google Console |
 | C3 | Persistenza | In `dr-mailroom-core/Infrastructure/Mailroom/`: `MailroomDbContext` (NoTracking di default), un provider per area (`MailboxProvider`, `FilterProvider`, `MessageProvider`, `RunProvider`, `AlertProvider`, `StatsProvider`), `Entities/` con `[Table]` e `[Column]`, `Configurations/` (chiavi, indici, CHECK), `Filters/`, `Migrations/` |
-| C4 | SQL logging | `EnableSensitiveDataLogging` attivo, come da istruzione e per scelta del proprietario. Effetto: i log di EF possono mostrare i valori dei parametri SQL, compreso il refresh token **cifrato**. I log applicativi non contengono mai il token |
+| C4 | SQL logging | `EnableSensitiveDataLogging` attivo **solo in `Development`**, perché i log vanno anche su Graylog. In sviluppo i log di EF possono mostrare i valori dei parametri SQL, compreso il refresh token **cifrato**; in container no. I log applicativi non contengono mai il token |
 | C5 | Layer API | Handler → `Services/<Area>Service.cs` → provider. DTO completo + DTO ridotto con `Projection`. Le liste hanno filtro validato e variante `/summary`. Lista vuota → 404 ProblemDetails |
 | C6 | Validazione | Interfaccia `IValidator<T>` propria (niente FluentValidation). Un validatore per ogni body e per ogni filtro |
 | C7 | Salute | `/health`, `GET /api/v1/status`, `POST /api/v1/status/retry-database`. Con il DB giù l'API parte comunque, in stato degradato; gli errori DB a runtime diventano 503 |
@@ -355,9 +361,9 @@ Scelte: HTTP e non un broker di messaggi (un produttore e un consumatore, nessun
 
 ## Cosa il servizio non fa
 
-- **Non scrive su Gmail**: niente label, niente stato letto, niente cancellazioni.
+- **Non scrive su Gmail**: niente label, niente stato letto, niente cancellazioni. Unica eccezione: "Elimina tutte", che sposta nel cestino su richiesta dell'utente (D21).
 - **Non avvisa l'utente**: lo fa il software esterno leggendo le allerte.
-- **Non contiene il frontend**: c'è solo la specifica.
+- **Non contiene il frontend**: sta nel repo `dr-mailroom-fe`; qui c'è solo la specifica.
 - **Non crea database né login** su SQL Server: usa quelli esistenti.
 
 ---
@@ -374,4 +380,4 @@ Scelte: HTTP e non un broker di messaggi (un produttore e un consumatore, nessun
 | Richiesta a dr-clerk accolta ma run poi fallito | `ClerkNotifiedAtUtc` è valorizzato anche se dr-clerk non ha estratto il documento | i file `Retry` dr-clerk li riprende da solo; per i `Failed` serve il suo `reprocess` |
 | Collegamento di una casella Gmail da un altro dispositivo | il redirect URI registrato su Google è `http://localhost:5180/…`: fuori dal PC il browser non torna all'API | collegare le caselle dal PC; il resto del frontend funziona da ogni dispositivo tramite `http://mailroom.spectre.local` |
 
-*Revisione v2.6 — 2026-12-15 17:00 — claude-opus-5-5 — limite del collegamento Gmail dagli altri dispositivi. v2.5: avvio dei job di dr-clerk*
+*Revisione v2.7 — 2026-12-15 18:00 — claude-opus-5-5 — Graylog, dr-clerk nel diagramma, retry SQL, sensitive logging solo in Development, riferimenti al frontend. v2.6: limite del collegamento Gmail dagli altri dispositivi. v2.5: avvio dei job di dr-clerk*

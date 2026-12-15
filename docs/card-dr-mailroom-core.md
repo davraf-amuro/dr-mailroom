@@ -4,7 +4,7 @@
 - **Progetto:** dr-mailroom-core
 - **Solution:** dr-mailroom.slnx
 - **Workspace:** dr-mailroom.code-workspace (cartella superiore al repository)
-- **Repository:**
+- **Repository:** https://github.com/davraf-amuro/dr-mailroom
 - **Tipo Applicazione:** Class library .NET 10 (consumata da `dr-mailroom-api`)
 - **Pattern Architetturale:** Provider EF Core + servizi di dominio (ingestione, filtri, processi, giri)
 - **Versione Corrente:**
@@ -32,8 +32,10 @@
 | Microsoft.EntityFrameworkCore.SqlServer | 10.0.12 | Accesso a SQL Server |
 | Microsoft.Extensions.Options.ConfigurationExtensions | 10.0.12 | Opzioni tipizzate `Mailroom:*` |
 | Microsoft.Extensions.Options.DataAnnotations | 10.0.12 | Validazione delle opzioni all'avvio |
+| MimeKit | 4.18.1 | Dal `.eml` archiviato al testo leggibile |
 | Quartz | 4.3.0 | Job dei giri |
 | System.Threading.RateLimiting | 10.0.12 | Limite di quota Gmail per casella |
+| Microsoft.Bcl.Cryptography, System.Security.Cryptography.Pkcs, System.Security.Cryptography.Xml | 10.0.16 | Pin di dipendenze transitive con vulnerabilità note (NU1902/NU1903) |
 
 ## Database
 | Connection String Key | Nome Database | Tipo | Server/Host | Username | Provider/ORM |
@@ -43,7 +45,8 @@
 ## Servizi Esterni
 | Tipo | Nome/Endpoint | Protocollo | Autenticazione | Scopo/Descrizione |
 |------|---------------|------------|----------------|-------------------|
-| API REST | Gmail API v1 | HTTPS | OAuth 2.0, scope `gmail.readonly` | Lettura di mail, cronologia e allegati |
+| API REST | Gmail API v1 | HTTPS | OAuth 2.0, scope `gmail.readonly` (`gmail.modify` solo per il cestino di un mittente) | Lettura di mail, cronologia e allegati; cestino su richiesta |
+| API REST | dr-clerk (`Mailroom:Clerk:BaseUrl`, facoltativo) | HTTP | Chiave API, header `X-Api-Key` | `ClerkClient`: avvia il job di estrazione dati per gli allegati salvati |
 
 ## Configurazione e Hosting
 - **Entrypoint:** nessuno, è una libreria. Registrazione DI in `src/dr-mailroom-core/MailroomCoreExtensions.cs`
@@ -51,4 +54,4 @@
 - **Ambiente Produzione:** Docker locale (dentro il container `dr-mailroom-api`)
 
 ---
-*Revisione v1.0 — 2026-10-08 22:49 — claude-opus-5-5*
+*Revisione v1.1 — 2026-12-15 18:00 — claude-opus-5-5 — MimeKit, pin dei pacchetti, dr-clerk, scope del cestino*
