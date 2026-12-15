@@ -19,9 +19,14 @@ services:
     networks:
       - default
       - graylog-net
+      # nginx-proxy inoltra http://mailroom.spectre.local/api/ a questo container
+      - spectre-net
     restart: unless-stopped
 
 networks:
   # Creata dallo stack dr-graylog (E:\Davide\Progetti\dr-graylog): va avviato prima di questo
   graylog-net:
+    external: true
+  # Creata da nginx-proxy (C:\docker\nginx-proxy): va avviato prima di questo
+  spectre-net:
     external: true
