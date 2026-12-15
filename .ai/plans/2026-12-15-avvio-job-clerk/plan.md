@@ -1,7 +1,7 @@
 # Piano: avvio dei job di dr-clerk dagli allegati scaricati dai filtri
 
 Data: 2026-12-15
-Stato: IN CORSO
+Stato: COMPLETATO — 2026-12-15, verificato da sub-agente isolato (opus); branch non uniti a main, revisione all'utente
 Branch: `plan/avvio-job-clerk` in dr-mailroom e dr-mailroom-fe (l'utente ha delegato: "fai un branch e procedi da solo, vado in fiducia")
 Origine: due sessioni di `/dr-warroom` del 2026-12-14 (chiamata per filtro; RabbitMQ scartato)
 
@@ -38,7 +38,7 @@ Quando un filtro salva allegati nuovi, il job di dr-clerk scelto sul filtro part
 - [x] `src/dr-mailroom-core/Clerk/*` — CREATE client HTTP tipizzato + servizio di invio
 - [x] `src/dr-mailroom-api/Scheduling/ClerkDispatchJob.cs`, `SchedulingExtensions.cs` — job Quartz periodico
 - [x] `src/dr-mailroom-api/Dto/FilterRequest.cs`, `FilterDto.cs`, `AttachmentDto.cs`, `Validators/FilterRequestValidator.cs`, `ValidationRules.cs`, `Services/FilterService.cs` — API del filtro
-- [x] `src/dr-mailroom-api/Program.cs`, `appsettings.json`, `.env.example`, `docker-compose.yml` — configurazione (placeholder)
+- [x] `src/dr-mailroom-api/Program.cs`, `appsettings.json`, `.env.example` — configurazione (placeholder); `docker-compose.yml` non modificato: usa già `env_file` e la rete `graylog-net`
 - [x] `src/dr-mailroom-core/Infrastructure/Mailroom/MailroomProviderExtensions.cs`, `MailroomDbContext.cs` — `EnableSensitiveDataLogging` solo in Development (regola `database-provider`; i log ora vanno anche su Graylog)
 - [x] `test/dr-mailroom-tests/**` — test di validatore, match, estrazione, invio
 - [x] `docs/architettura.md`, `docs/avvio-e-configurazione.md` — flusso e configurazione
@@ -47,7 +47,7 @@ Quando un filtro salva allegati nuovi, il job di dr-clerk scelto sul filtro part
 - [x] `src/composables/filters/filterForm.ts`, `src/components/filters/FilterBuilder.vue` — select "Dopo lo scarico avvia" (visibile solo con estrazione)
 - [x] `src/components/filters/FilterCard.vue` — job scelto
 - [x] `src/components/filters/AttachmentsDialog.vue` (+ composable) — stato per allegato: in attesa / inviato il …
-- [ ] test Vitest pertinenti
+- [x] test Vitest pertinenti
 
 ### Perimetro negativo
 - Non toccherò: dr-clerk, `.env` reali e chiavi, database (migrazione **non** applicata), container in esecuzione, `main` (nessun merge: revisione all'utente)
@@ -59,15 +59,15 @@ Quando un filtro salva allegati nuovi, il job di dr-clerk scelto sul filtro part
 ### Fase 4: logging sensibile solo in Development — [x]
 ### Fase 5: test backend + lint + documentazione — [x]
 ### Fase 6: frontend (sub-agente, dopo la Fase 3) — [x]
-### Fase 7: commit e push dei branch, verifica finale isolata (opus) — [ ]
+### Fase 7: commit e push dei branch, verifica finale isolata (opus) — [x]
 
 ## Criteri di verifica finale
-- [ ] Build backend 0 errori, test backend tutti verdi; `dotnet format` sui tre csproj → exit 0
-- [ ] Migrazione generata e coerente con lo snapshot (`dotnet ef migrations has-pending-model-changes` → nessuna)
-- [ ] Un allegato salvato da un filtro con job porta `ClerkJob`; il servizio di invio chiude solo su `Queued` e solo fino all'Id letto prima della POST (test)
-- [ ] Con `BaseUrl` vuoto nessuna chiamata, nessun errore all'avvio
-- [ ] Nessun segreto nei file committati
-- [ ] Frontend: `npm run build`, `npm run lint`, Vitest → exit 0
+- [x] Build backend 0 errori, test backend tutti verdi; `dotnet format` sui tre csproj → exit 0
+- [x] Migrazione generata e coerente con lo snapshot (`dotnet ef migrations has-pending-model-changes` → nessuna)
+- [x] Un allegato salvato da un filtro con job porta `ClerkJob`; il servizio di invio chiude solo su `Queued` e solo fino all'Id letto prima della POST (test)
+- [x] Con `BaseUrl` vuoto nessuna chiamata, nessun errore all'avvio
+- [x] Nessun segreto nei file committati
+- [x] Frontend: `npm run build`, `npm run lint`, Vitest → exit 0
 - [x] `main` invariato in entrambi i repo
 
 ## Rilascio (a cura dell'utente, dopo la revisione)
@@ -80,3 +80,4 @@ Quando un filtro salva allegati nuovi, il job di dr-clerk scelto sul filtro part
 - Prova d'avvio su `dotnet run` (Development): con `BaseUrl` senza chiave l'host si ferma con messaggio esplicito; con configurazione completa `ClerkDispatchJob` parte. In Development `appsettings.local.json` prevale sulla variabile d'ambiente, quindi la prova ha letto il database reale: una sola SELECT fallita per colonna assente, nessuna scrittura, nessun giro. Conferma che **la migrazione va applicata prima del nuovo container**.
 - Fase 6 (sub-agente): select in `FilterBuilder.vue`, badge in `FilterCard.vue`, stato per allegato in `AttachmentsDialog.vue`, logica in `filterForm.ts`/`filterPresentation.ts`, schema rigenerato; test nuovi `FilterClerk.spec.ts`, `filterPresentation.spec.ts`.
 - Esiti: backend build 0 errori, 295 test superati (+23), `dotnet format` ×3 → exit 0, `has-pending-model-changes` → nessuna; frontend `npm run lint` → 0, `npm run build` → 0, Vitest 331 test → 0.
+- Verifica isolata (opus): "Piano verificato", nessun problema bloccante. Corretti i 5 minori: commento sull'intervallo (`SchedulingExtensions`), formulazione di `BaseUrl` nei documenti, `clerkJob` numerico ("1") rifiutato dal validatore (+1 test), stato dr-clerk calcolato una volta in `AttachmentsDialog.vue`, Scope del piano allineato. Dopo le correzioni: backend 296 test, frontend 331 test, lint ed EOL puliti.

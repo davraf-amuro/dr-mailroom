@@ -163,7 +163,8 @@ public static class ValidationRules
             return;
         }
 
-        if (!Enum.TryParse<ClerkJob>(value, ignoreCase: false, out var job) || !Enum.IsDefined(job))
+        // Solo il nome: Enum.TryParse accetterebbe anche il numero ("1" = Cu)
+        if (!Enum.GetNames<ClerkJob>().Contains(value, StringComparer.Ordinal))
         {
             Add(errors, "clerkJob", $"Job di dr-clerk non valido: valori ammessi {string.Join(", ", Enum.GetNames<ClerkJob>())}");
             return;

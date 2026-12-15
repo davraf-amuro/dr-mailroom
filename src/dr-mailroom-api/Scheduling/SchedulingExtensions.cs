@@ -54,7 +54,7 @@ public static class SchedulingExtensions
         var purgeCron = configuration[$"{RetentionOptions.SectionName}:{nameof(RetentionOptions.PurgeCron)}"]
             ?? RetentionOptions.DefaultPurgeCron;
 
-        // L'intervallo è validato all'avvio da ClerkOptions; un valore non numerico ricade sul default
+        // Assente = default di ClerkOptions; un valore non numerico ferma l'avvio, fuori intervallo lo ferma ClerkOptions
         var clerkIntervalSeconds = configuration.GetValue(
             $"{ClerkOptions.SectionName}:{nameof(ClerkOptions.DispatchIntervalSeconds)}",
             new ClerkOptions().DispatchIntervalSeconds);

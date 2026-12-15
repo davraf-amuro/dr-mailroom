@@ -42,7 +42,7 @@ I valori **non sensibili** stanno in `src/dr-mailroom-api/appsettings.json`. I *
 | `Mailroom:Attachments:MaxSizeBytes` | `26214400` (25 MB) | no | gli allegati più grandi si saltano |
 | `Mailroom:DataProtection:KeyRingPath` | `data/keys` | no | chiavi che cifrano i refresh token: **non perderle** |
 | `Mailroom:Frontend:BaseUrl` | `http://localhost:5173` | no | CORS e redirect dopo il collegamento |
-| `Mailroom:Clerk:BaseUrl` | vuoto; in container `http://dr-clerk:8080` | no | indirizzo di dr-clerk; vuoto = invio spento (le richieste restano in attesa) |
+| `Mailroom:Clerk:BaseUrl` | vuoto (invio spento); nel `.env` del container `http://dr-clerk:8080` | no | indirizzo di dr-clerk; vuoto = invio spento (le richieste restano in attesa) |
 | `Mailroom:Clerk:ApiKey` | — | **sì** | chiave API di dr-clerk; obbligatoria se `BaseUrl` è valorizzato |
 | `Mailroom:Clerk:DispatchIntervalSeconds` | `60` | no | ogni quanti secondi si inviano e ritentano le richieste (da 10 a 3600) |
 | `Mailroom:Clerk:RequestTimeoutSeconds` | `10` | no | timeout di una chiamata a dr-clerk (da 1 a 120) |

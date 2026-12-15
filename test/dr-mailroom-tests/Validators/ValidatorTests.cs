@@ -122,6 +122,7 @@ public class ValidatorTests
     [InlineData("Triage")]
     [InlineData("bollette")]
     [InlineData("99")]
+    [InlineData("1")]
     public void FilterRequest_UnknownClerkJob_ReportsClerkJob(string clerkJob)
     {
         var result = new FilterRequestValidator().Validate(ClerkFilter(clerkJob, nameof(ProcessType.AttachmentExtraction)));
