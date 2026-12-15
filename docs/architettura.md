@@ -110,7 +110,7 @@ Vengono dalle istruzioni dei pacchetti `dr-minimalapi`, `dr-efdb` e `dr-guidelin
 | C6 | Validazione | Interfaccia `IValidator<T>` propria (niente FluentValidation). Un validatore per ogni body e per ogni filtro |
 | C7 | Salute | `/health`, `GET /api/v1/status`, `POST /api/v1/status/retry-database`. Con il DB giù l'API parte comunque, in stato degradato; gli errori DB a runtime diventano 503 |
 | C8 | Autenticazione | Chiave API (`SimpleAuthenticationTools`): non ci sono utenti con login. Gli endpoint di stato restano anonimi |
-| C9 | Stack | `Tinyhelpers.AspNetCore`, Scalar, `Asp.Versioning.Mvc.ApiExplorer`, Serilog su console e file giornaliero (`logs/`) con ThreadId e TaskId |
+| C9 | Stack | `Tinyhelpers.AspNetCore`, Scalar, `Asp.Versioning.Mvc.ApiExplorer`, Serilog su console, file giornaliero (`logs/`) e, in container, Graylog via GELF UDP, con ThreadId e TaskId; sink e livelli nella sezione `Serilog` della configurazione |
 | C10 | Segreti locali | `appsettings.local.json`, ignorato da git, caricato da `Program.cs`: connection string, client secret Google, chiave API. Nel container: variabili d'ambiente |
 | C11 | Data Protection | `PersistKeysToFileSystem` su volume: il key ring resta fuori dal DB (T6) |
 | C12 | Debug | `.vscode/launch.json` e `tasks.json`, profili in `launchSettings.json`, file `.http` |
@@ -355,4 +355,4 @@ erDiagram
 | `HasAttachments` dedotto dal tipo MIME `multipart/mixed` | con `format=metadata` Gmail non elenca le parti: alcune mail con allegati inline possono risultare senza | nessuno necessario: l'estrazione legge sempre le parti reali (`format=full`) |
 | Riapplica e giro manuale verificano la casella e poi la affidano allo scheduler | in una finestra brevissima un altro giro può prendere il lock prima | il giro parte e chiude come `Skipped`, senza effetti sui dati |
 
-*Revisione v2.3 — 2026-10-19 23:41 — claude-opus-5-5*
+*Revisione v2.4 — 2026-11-06 — claude-opus-5-5*

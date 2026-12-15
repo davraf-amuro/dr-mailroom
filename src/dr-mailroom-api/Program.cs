@@ -16,7 +16,6 @@ using dr_mailroom_core.Security;
 using Microsoft.Net.Http.Headers;
 using Scalar.AspNetCore;
 using Serilog;
-using Serilog.Events;
 using SimpleAuthentication;
 using TinyHelpers.AspNetCore.Extensions;
 
@@ -28,19 +27,12 @@ if (builder.Environment.IsDevelopment())
     builder.Configuration.AddJsonFile("appsettings.local.json", optional: true, reloadOnChange: true);
 }
 
+// Livelli e sink in configurazione (sezione "Serilog"): ogni ambiente li cambia senza ricompilare
 builder.Services.AddSerilog((_, lc) => lc
-    .MinimumLevel.Information()
-    .MinimumLevel.Override("Microsoft.EntityFrameworkCore", LogEventLevel.Warning)
-    .MinimumLevel.Override("Microsoft.AspNetCore", LogEventLevel.Warning)
+    .ReadFrom.Configuration(builder.Configuration)
+    .Enrich.FromLogContext()
     .Enrich.WithThreadId()
-    .Enrich.With<TaskIdEnricher>()
-    .WriteTo.Console(outputTemplate:
-        "{Timestamp:HH:mm:ss} [{Level:u3}] T:{ThreadId} A:{TaskId} {Message:lj}{NewLine}{Exception}")
-    .WriteTo.File(
-        path: "logs/app-.log",
-        rollingInterval: RollingInterval.Day,
-        outputTemplate:
-        "{Timestamp:yyyy-MM-dd HH:mm:ss} [{Level:u3}] T:{ThreadId} A:{TaskId} {Message:lj}{NewLine}{Exception}"));
+    .Enrich.With<TaskIdEnricher>());
 
 // Opzioni tipizzate "Mailroom:*" validate all'avvio: un valore obbligatorio mancante ferma l'host
 builder.Services.AddMailroomOptions(builder.Configuration);

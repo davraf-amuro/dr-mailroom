@@ -138,6 +138,12 @@ docker compose logs -f
 
 Le cartelle si possono spostare con `ATTACHMENTS_HOST_PATH`, `KEYS_HOST_PATH` e `LOGS_HOST_PATH` nel file `.env`.
 
+### Log su Graylog
+
+Il compose aggancia il container alla rete esterna `graylog-net`, creata dallo stack `dr-graylog`: **quello stack va avviato prima**, altrimenti `docker compose up` si ferma con errore di rete mancante.
+
+Il sink si attiva con le variabili `Serilog__WriteTo__2__*` del file `.env` (vedi `.env.example`). L'invio è GELF su UDP: se Graylog è fermo l'API continua a funzionare e i log restano su console e file, ma quelli di quel periodo non arrivano a Graylog. I log si cercano su `http://localhost:9000` con il filtro `facility:dr-mailroom-api`. Avviando con `dotnet run` il sink non è attivo.
+
 Il container gira con il fuso **`Europe/Rome`**: gli orari nei log, la data nel nome dei file giornalieri e i cron Quartz seguono l'ora italiana (la purga delle `03:30` scatta alle 03:30 italiane). Per cambiarlo imposta `TZ` nel file `.env`. Le date salvate nel database e restituite dalle API restano in UTC.
 
 > ⚠️ **Il key ring è indispensabile.** I refresh token salvati nel database si decifrano solo con le chiavi di `./data/keys`. Se perdi la cartella devi ricollegare tutte le caselle. Includila nei backup, insieme al database.
@@ -194,4 +200,4 @@ dotnet format test/dr-mailroom-tests/dr-mailroom-tests.csproj --verify-no-change
 - Container: `Dockerfile`, `docker-compose.yml`, `.env.example`
 - Piano: `.ai/plans/2026-10-02-mailroom-gmail-reader/plan.md` (C7, C10, C11, D12, T6)
 
-*Revisione v1.4 — 2026-10-20 — claude-opus-5-5 — key ring unico quando locale e container condividono il DB*
+*Revisione v1.5 — 2026-11-06 — claude-opus-5-5 — log su Graylog. v1.4: key ring unico quando locale e container condividono il DB*
