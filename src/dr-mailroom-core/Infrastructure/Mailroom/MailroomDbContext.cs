@@ -10,6 +10,9 @@ public class MailroomDbContext(
     DbContextOptions<MailroomDbContext> options,
     ILoggerFactory loggerFactory) : DbContext(options)
 {
+    /// <summary>True per i controlli di stato e di avvio: gli errori tornano subito, senza retry.</summary>
+    public bool SkipRetry { get; set; }
+
     public DbSet<Mailbox> Mailboxes => Set<Mailbox>();
     public DbSet<Message> Messages => Set<Message>();
     public DbSet<Filter> Filters => Set<Filter>();

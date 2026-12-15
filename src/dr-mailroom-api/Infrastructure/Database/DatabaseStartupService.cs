@@ -24,7 +24,7 @@ public class DatabaseStartupService(
         LastCheckedUtc = DateTimeOffset.UtcNow;
         try
         {
-            await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+            await using var db = await CreateProbeContextAsync(cancellationToken);
             if (!await db.Database.CanConnectAsync(cancellationToken))
             {
                 IsDatabaseReady = false;
@@ -35,6 +35,9 @@ public class DatabaseStartupService(
 
             // I provider sono scoped: uno scope dedicato per l'inizializzazione
             await using var scope = scopeFactory.CreateAsyncScope();
+
+            // Anche il contesto usato da RunProvider in questo scope non ritenta: l'avvio non deve attendere
+            scope.ServiceProvider.GetRequiredService<MailroomDbContext>().SkipRetry = true;
 
             // Scrivo su DB la chiusura dei giri interrotti, così la casella non resta bloccata da un Running fantasma
             var closed = await scope.ServiceProvider.GetRequiredService<RunProvider>()
@@ -63,7 +66,7 @@ public class DatabaseStartupService(
         LastCheckedUtc = DateTimeOffset.UtcNow;
         try
         {
-            await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+            await using var db = await CreateProbeContextAsync(cancellationToken);
             if (!await db.Database.CanConnectAsync(cancellationToken))
             {
                 IsDatabaseReady = false;
@@ -84,5 +87,13 @@ public class DatabaseStartupService(
             logger.LogWarning(ex, "Verifica connessione database fallita");
             return false;
         }
+    }
+
+    /// <summary>Contesto senza retry: un controllo deve dire subito com'è il database.</summary>
+    private async Task<MailroomDbContext> CreateProbeContextAsync(CancellationToken cancellationToken)
+    {
+        var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        db.SkipRetry = true;
+        return db;
     }
 }
