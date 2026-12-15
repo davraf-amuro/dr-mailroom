@@ -13,7 +13,15 @@ public sealed record FilterMatchResult(IReadOnlyList<Filter> MatchedFilters, IRe
     public bool IsMatch => MatchedFilters.Count > 0;
 
     /// <summary>Sottocartella allegati: quella del primo filtro (Id più basso) che prevede l'estrazione, null se nessuno.</summary>
-    public string? AttachmentSubfolder => MatchedFilters
-        .FirstOrDefault(f => f.Processes.Any(p => p.ProcessType == ProcessType.AttachmentExtraction))?
-        .AttachmentSubfolder;
+    public string? AttachmentSubfolder => ExtractionFilter?.AttachmentSubfolder;
+
+    /// <summary>
+    /// Job di dr-clerk per gli allegati salvati: quello dello stesso filtro che decide la sottocartella,
+    /// così cartella e job vengono sempre dalla stessa configurazione; null se nessuno.
+    /// </summary>
+    public ClerkJob? ClerkJob => ExtractionFilter?.ClerkJob;
+
+    /// <summary>Primo filtro (Id più basso) che prevede l'estrazione degli allegati, null se nessuno.</summary>
+    private Filter? ExtractionFilter => MatchedFilters
+        .FirstOrDefault(f => f.Processes.Any(p => p.ProcessType == ProcessType.AttachmentExtraction));
 }

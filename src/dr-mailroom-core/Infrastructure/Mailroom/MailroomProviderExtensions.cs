@@ -22,8 +22,14 @@ public static class MailroomProviderExtensions
     /// </summary>
     private static readonly int[] _additionalTransientErrorNumbers = [0];
 
-    /// <summary>Registra la factory del DbContext (usata da servizi singleton e job) e il DbContext scoped.</summary>
-    public static IServiceCollection AddMailroomProvider(this IServiceCollection services, IConfiguration configuration)
+    /// <summary>
+    /// Registra la factory del DbContext (usata da servizi singleton e job) e il DbContext scoped.
+    /// I valori dei parametri SQL finiscono nei log solo se richiesto (sviluppo): i log vanno anche su Graylog.
+    /// </summary>
+    public static IServiceCollection AddMailroomProvider(
+        this IServiceCollection services,
+        IConfiguration configuration,
+        bool enableSensitiveDataLogging = false)
     {
         // AddDbContextFactory registra anche MailroomDbContext come scoped
         services.AddDbContextFactory<MailroomDbContext>(options =>
@@ -41,7 +47,7 @@ public static class MailroomProviderExtensions
                         _additionalTransientErrorNumbers));
                 });
             options.UseQueryTrackingBehavior(QueryTrackingBehavior.NoTracking);
-            options.EnableSensitiveDataLogging();
+            options.EnableSensitiveDataLogging(enableSensitiveDataLogging);
             options.EnableDetailedErrors(true);
         });
 

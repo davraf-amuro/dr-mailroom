@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations.Schema;
+using dr_mailroom_core.Enums;
 
 namespace dr_mailroom_core.Infrastructure.Mailroom.Entities;
 
@@ -31,6 +32,14 @@ public class ExtractedAttachment
 
     [Column("SavedAtUtc")]
     public DateTime SavedAtUtc { get; set; }
+
+    /// <summary>Job di dr-clerk da avviare per questo allegato, copiato dal filtro al salvataggio; null = nessuno.</summary>
+    [Column("ClerkJob")]
+    public ClerkJob? ClerkJob { get; set; }
+
+    /// <summary>Quando dr-clerk ha messo in coda il job che leggerà questo allegato; null = richiesta ancora in attesa.</summary>
+    [Column("ClerkNotifiedAtUtc")]
+    public DateTime? ClerkNotifiedAtUtc { get; set; }
 
     public Message? Message { get; set; }
 }

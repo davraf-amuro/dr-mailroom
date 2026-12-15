@@ -44,7 +44,7 @@ if (string.IsNullOrWhiteSpace(builder.Configuration["Authentication:ApiKey:ApiKe
 }
 
 // Database dr-mailroom: factory del DbContext (singleton e job) + DbContext scoped
-builder.Services.AddMailroomProvider(builder.Configuration);
+builder.Services.AddMailroomProvider(builder.Configuration, builder.Environment.IsDevelopment());
 
 // Cifratura dei refresh token Gmail: key ring su file, fuori dal database
 builder.Services.AddMailroomTokenProtection(builder.Configuration);
@@ -55,6 +55,9 @@ builder.Services.AddMailroomGmail();
 // Logica di dominio (provider, ingestione, filtri, processi, giri) e scheduler Quartz
 builder.Services.AddMailroomCore();
 builder.Services.AddMailroomScheduling(builder.Configuration);
+
+// Client HTTP verso dr-clerk: avvio dei job per gli allegati salvati dai filtri (Mailroom:Clerk)
+builder.Services.AddMailroomClerk();
 
 // API: servizi applicativi e validatori, JSON con enum testuali, ProblemDetails, chiave API, CORS
 builder.Services.AddMailroomApiServices();

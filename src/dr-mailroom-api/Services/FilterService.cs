@@ -251,6 +251,7 @@ public class FilterService(
         AttachmentSubfolder = string.IsNullOrWhiteSpace(request.AttachmentSubfolder) ? null : request.AttachmentSubfolder.Trim(),
         IsEnabled = request.IsEnabled ?? true,
         Processes = request.Processes!.Select(p => new FilterProcess { ProcessType = Enum.Parse<ProcessType>(p) }).ToList(),
+        ClerkJob = string.IsNullOrWhiteSpace(request.ClerkJob) ? null : Enum.Parse<ClerkJob>(request.ClerkJob),
     };
 
     /// <summary>Tipo di confronto già validato; null se assente.</summary>

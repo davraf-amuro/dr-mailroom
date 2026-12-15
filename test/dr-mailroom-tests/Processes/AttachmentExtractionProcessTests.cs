@@ -43,13 +43,14 @@ public sealed class AttachmentExtractionProcessTests : IDisposable
         ReceivedAtUtc = new DateTime(2026, 10, 1, 8, 30, 15, DateTimeKind.Utc),
     };
 
-    private static FilterMatchResult MatchWithSubfolder(string? subfolder)
+    private static FilterMatchResult MatchWithSubfolder(string? subfolder, ClerkJob? clerkJob = null)
     {
         var filter = new Filter
         {
             Id = 1,
             SenderAddress = "fatture@fornitore.it",
             AttachmentSubfolder = subfolder,
+            ClerkJob = clerkJob,
             Processes = [new FilterProcess { FilterId = 1, ProcessType = ProcessType.AttachmentExtraction }],
         };
         return new FilterMatchResult([filter], new HashSet<ProcessType> { ProcessType.AttachmentExtraction });
@@ -59,7 +60,7 @@ public sealed class AttachmentExtractionProcessTests : IDisposable
         new(partId, fileName, "application/pdf", size, "att-" + partId, null);
 
     /// <summary>Esegue il processo con un contesto nuovo, come farebbe un giro.</summary>
-    private async Task<ProcessExecutionStatus> RunAsync(FakeGmailSession session, string? subfolder = "fornitore")
+    private async Task<ProcessExecutionStatus> RunAsync(FakeGmailSession session, string? subfolder = "fornitore", ClerkJob? clerkJob = null)
     {
         await using var db = NewContext();
         var process = new AttachmentExtractionProcess(
@@ -67,7 +68,7 @@ public sealed class AttachmentExtractionProcessTests : IDisposable
             new AttachmentProvider(db, NullLogger<AttachmentProvider>.Instance),
             new ProcessExecutionProvider(db, NullLogger<ProcessExecutionProvider>.Instance),
             NullLogger<AttachmentExtractionProcess>.Instance);
-        return await process.ExecuteAsync(new ProcessContext(session, NewMessage(), MatchWithSubfolder(subfolder)), CancellationToken.None);
+        return await process.ExecuteAsync(new ProcessContext(session, NewMessage(), MatchWithSubfolder(subfolder, clerkJob)), CancellationToken.None);
     }
 
     private string[] FilesOnDisk() =>
@@ -199,5 +200,31 @@ public sealed class AttachmentExtractionProcessTests : IDisposable
         var name = SafeFileName.Build(new DateTime(2026, 1, 2, 3, 4, 5, DateTimeKind.Utc), "a@b.c", original);
 
         Assert.Equal("20260102-030405_a@b.c_" + expectedTail, name);
+    }
+
+    [Fact]
+    public async Task SavedAttachment_CarriesFilterClerkJob_AsPendingRequestAsync()
+    {
+        var session = new FakeGmailSession();
+        session.AttachmentParts.Add(Part("1", "Bolletta.pdf"));
+
+        await RunAsync(session, clerkJob: ClerkJob.Bollette);
+
+        await using var db = NewContext();
+        var saved = await db.ExtractedAttachments.SingleAsync();
+        Assert.Equal(ClerkJob.Bollette, saved.ClerkJob);
+        Assert.Null(saved.ClerkNotifiedAtUtc);
+    }
+
+    [Fact]
+    public async Task SavedAttachment_WithoutFilterClerkJob_HasNoRequestAsync()
+    {
+        var session = new FakeGmailSession();
+        session.AttachmentParts.Add(Part("1", "Bolletta.pdf"));
+
+        await RunAsync(session);
+
+        await using var db = NewContext();
+        Assert.Null((await db.ExtractedAttachments.SingleAsync()).ClerkJob);
     }
 }

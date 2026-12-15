@@ -29,8 +29,20 @@ public static class MailroomOptionsExtensions
         AddValidated<GmailOptions>(services, configuration, GmailOptions.SectionName);
         AddValidated<FrontendOptions>(services, configuration, FrontendOptions.SectionName);
 
+        // Invio a dr-clerk facoltativo: se BaseUrl c'è, deve essere un URL http(s) assoluto e la chiave è obbligatoria
+        services.AddOptions<ClerkOptions>()
+            .Bind(configuration.GetSection(ClerkOptions.SectionName))
+            .ValidateDataAnnotations()
+            .Validate(o => !o.IsEnabled || IsHttpUrl(o.BaseUrl), $"{ClerkOptions.SectionName}:BaseUrl non è un URL http(s) assoluto")
+            .Validate(o => !o.IsEnabled || !string.IsNullOrWhiteSpace(o.ApiKey), $"{ClerkOptions.SectionName}:ApiKey è obbligatoria quando BaseUrl è valorizzato")
+            .ValidateOnStart();
+
         return services;
     }
+
+    /// <summary>True se il valore è un URL assoluto http o https.</summary>
+    private static bool IsHttpUrl(string value) =>
+        Uri.TryCreate(value, UriKind.Absolute, out var uri) && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps);
 
     /// <summary>True se l'espressione è un cron Quartz valido: il parser segnala gli errori con un'eccezione.</summary>
     private static bool IsValidCron(string cron)

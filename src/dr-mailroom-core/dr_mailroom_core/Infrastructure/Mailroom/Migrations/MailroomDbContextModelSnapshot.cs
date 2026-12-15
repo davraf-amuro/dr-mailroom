@@ -136,6 +136,15 @@ namespace dr_mailroom_core.Infrastructure.Mailroom.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
+                    b.Property<string>("ClerkJob")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasColumnName("ClerkJob");
+
+                    b.Property<DateTime?>("ClerkNotifiedAtUtc")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("ClerkNotifiedAtUtc");
+
                     b.Property<long>("MessageId")
                         .HasColumnType("bigint")
                         .HasColumnName("MessageId");
@@ -175,6 +184,10 @@ namespace dr_mailroom_core.Infrastructure.Mailroom.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("ClerkJob", "Id")
+                        .HasDatabaseName("IX_ExtractedAttachment_ClerkPending")
+                        .HasFilter("[ClerkJob] IS NOT NULL AND [ClerkNotifiedAtUtc] IS NULL");
+
                     b.HasIndex("MessageId", "PartId")
                         .IsUnique();
 
@@ -194,6 +207,11 @@ namespace dr_mailroom_core.Infrastructure.Mailroom.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)")
                         .HasColumnName("AttachmentSubfolder");
+
+                    b.Property<string>("ClerkJob")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasColumnName("ClerkJob");
 
                     b.Property<bool>("IsEnabled")
                         .HasColumnType("bit")

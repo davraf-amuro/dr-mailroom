@@ -155,6 +155,27 @@ public static class ValidationRules
         }
     }
 
+    /// <summary>Job di dr-clerk facoltativo: nome dell'enum ClerkJob, ammesso solo se il filtro estrae gli allegati.</summary>
+    public static void ClerkJob(IDictionary<string, string[]> errors, string? value, bool extractsAttachments)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return;
+        }
+
+        // Solo il nome: Enum.TryParse accetterebbe anche il numero ("1" = Cu)
+        if (!Enum.GetNames<ClerkJob>().Contains(value, StringComparer.Ordinal))
+        {
+            Add(errors, "clerkJob", $"Job di dr-clerk non valido: valori ammessi {string.Join(", ", Enum.GetNames<ClerkJob>())}");
+            return;
+        }
+
+        if (!extractsAttachments)
+        {
+            Add(errors, "clerkJob", "Il job di dr-clerk richiede il processo AttachmentExtraction");
+        }
+    }
+
     /// <summary>Sottocartella relativa: niente percorso assoluto, niente "..", niente caratteri non validi, max 200.</summary>
     public static void AttachmentSubfolder(IDictionary<string, string[]> errors, string? value, bool required)
     {
