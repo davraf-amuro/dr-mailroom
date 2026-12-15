@@ -39,7 +39,7 @@ Accesso DB: sì. Servizi esterni: no (la riapplica legge Gmail dentro il giro, n
 | GET | `/api/v1/filters/summary` | Elenco filtri ridotto | Query: come sopra | 200 `List<FilterSummaryDto>` · 400 · 404 se vuoto |
 | GET | `/api/v1/filters/{id}` | Dettaglio filtro con processi | Route: `id` (int) | 200 `FilterDto` · 404 |
 | GET | `/api/v1/filters/{id}/messages` | Mail che corrispondono al filtro salvato, con lo stato del contenuto archiviato | Route: `id` (int) · Query: `sortDir` (`Asc`\|`Desc`, default `Desc`), `page` (da 1, default 1), `pageSize` (1–100, default 25) | 200 `FilterMessagePageDto` · 400 paginazione non valida · 404 filtro inesistente |
-| POST | `/api/v1/filters` | Crea un filtro | Body `FilterRequest`: `name`, `senderAddress`, `mailboxId`, `subjectMatchType`, `subjectValue`, `attachmentSubfolder`, `isEnabled`, `processes` | 201 `FilterDto` · 400 (anche se `mailboxId` non esiste) · 409 se la casella è eliminata |
+| POST | `/api/v1/filters` | Crea un filtro | Body `FilterRequest`: `name`, `senderAddress`, `mailboxId`, `subjectMatchType`, `subjectValue`, `attachmentSubfolder`, `isEnabled`, `processes`, `clerkJob` (facoltativo: `BustePaga` / `Cu` / `Bollette` / `Fatture`, ammesso solo con `AttachmentExtraction`) | 201 `FilterDto` · 400 (anche se `mailboxId` non esiste) · 409 se la casella è eliminata |
 | PUT | `/api/v1/filters/{id}` | Sostituisce campi e processi | Route: `id` · Body `FilterRequest` | 204 · 400 (anche se `mailboxId` non esiste) · 404 · 409 se la casella è eliminata |
 | DELETE | `/api/v1/filters/{id}` | Cancella il filtro; le allerte già create restano | Route: `id` (int) | 204 · 404 · 409 se la casella è eliminata |
 | POST | `/api/v1/filters/preview` | Anteprima sulle mail indicizzate, senza scrivere | Body `FilterPreviewRequest`: `senderAddress`, `mailboxId`, `subjectMatchType`, `subjectValue` | 200 `FilterPreviewDto` (totale + le 50 mail più recenti) · 400 (anche se `mailboxId` non esiste) |
@@ -141,4 +141,4 @@ Il giro parte in background. Il suo avanzamento si legge con `GET /api/v1/runs/{
 Per i casi d'uso fare riferimento a `src/dr-mailroom-api/dr-mailroom-api.http`.
 
 ---
-*Revisione v1.3 — 2026-10-13 23:05 — claude-opus-5-5*
+*Revisione v1.4 — 2026-12-15 16:00 — claude-opus-5-5 — `clerkJob` nel filtro*

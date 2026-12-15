@@ -17,6 +17,11 @@ public class ExtractedAttachmentConfiguration : IEntityTypeConfiguration<Extract
         builder.Property(e => e.Sha256).HasMaxLength(ColumnLengths.Sha256Hex).IsFixedLength();
         builder.HasIndex(e => new { e.MessageId, e.PartId }).IsUnique();
 
+        // Solo le richieste a dr-clerk ancora in attesa: l'indice resta minuscolo anche con molti allegati storici
+        builder.HasIndex(e => new { e.ClerkJob, e.Id })
+            .HasDatabaseName("IX_ExtractedAttachment_ClerkPending")
+            .HasFilter("[ClerkJob] IS NOT NULL AND [ClerkNotifiedAtUtc] IS NULL");
+
         builder.HasOne(e => e.Message)
             .WithMany()
             .HasForeignKey(e => e.MessageId)

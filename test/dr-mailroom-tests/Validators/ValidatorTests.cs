@@ -1,5 +1,6 @@
 using dr_mailroom_api.Dto;
 using dr_mailroom_api.Validators;
+using dr_mailroom_core.Enums;
 using dr_mailroom_core.Infrastructure.Mailroom.Filters;
 
 namespace dr_mailroom_tests.Validators;
@@ -100,5 +101,42 @@ public class ValidatorTests
 
         Assert.False(result.IsValid);
         Assert.Contains("receivedBeforeUtc", result.Errors.Keys);
+    }
+
+    private static FilterRequest ClerkFilter(string? clerkJob, params string[] processes) =>
+        new("Bollette", "bollette@fornitore.it", null, null, null, "Bollette", true, [.. processes], clerkJob);
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("BustePaga")]
+    [InlineData("Fatture")]
+    public void FilterRequest_ClerkJobWithExtraction_IsValid(string? clerkJob)
+    {
+        var result = new FilterRequestValidator().Validate(ClerkFilter(clerkJob, nameof(ProcessType.AttachmentExtraction)));
+
+        Assert.True(result.IsValid);
+    }
+
+    [Theory]
+    [InlineData("Triage")]
+    [InlineData("bollette")]
+    [InlineData("99")]
+    public void FilterRequest_UnknownClerkJob_ReportsClerkJob(string clerkJob)
+    {
+        var result = new FilterRequestValidator().Validate(ClerkFilter(clerkJob, nameof(ProcessType.AttachmentExtraction)));
+
+        Assert.False(result.IsValid);
+        Assert.Contains("clerkJob", result.Errors.Keys);
+    }
+
+    [Fact]
+    public void FilterRequest_ClerkJobWithoutExtraction_ReportsClerkJob()
+    {
+        var result = new FilterRequestValidator().Validate(
+            new FilterRequest("Avvisi", "avvisi@fornitore.it", null, null, null, null, true, [nameof(ProcessType.Alert)], "Cu"));
+
+        Assert.False(result.IsValid);
+        Assert.Contains("clerkJob", result.Errors.Keys);
     }
 }

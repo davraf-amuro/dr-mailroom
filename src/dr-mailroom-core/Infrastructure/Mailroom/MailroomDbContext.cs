@@ -46,6 +46,7 @@ public class MailroomDbContext(
         configurationBuilder.Properties<SubjectMatchType>().HaveConversion<string>().HaveMaxLength(ColumnLengths.EnumText);
         configurationBuilder.Properties<ProcessType>().HaveConversion<string>().HaveMaxLength(ColumnLengths.EnumText);
         configurationBuilder.Properties<ProcessExecutionStatus>().HaveConversion<string>().HaveMaxLength(ColumnLengths.EnumText);
+        configurationBuilder.Properties<ClerkJob>().HaveConversion<string>().HaveMaxLength(ColumnLengths.EnumText);
     }
 
     /// <summary>Applica le configurazioni Fluent API di questa libreria (cartella Configurations).</summary>

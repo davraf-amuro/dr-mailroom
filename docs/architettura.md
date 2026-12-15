@@ -121,13 +121,14 @@ Vengono dalle istruzioni dei pacchetti `dr-minimalapi`, `dr-efdb` e `dr-guidelin
 
 ### Come il servizio decide di partire
 
-Lo scheduler è Quartz.NET, registrato in `SchedulingExtensions.AddMailroomScheduling`. Parte insieme all'host come servizio hosted e conosce due job:
+Lo scheduler è Quartz.NET, registrato in `SchedulingExtensions.AddMailroomScheduling`. Parte insieme all'host come servizio hosted e conosce quattro job:
 
 | Job | Quando parte | Cosa fa |
 |---|---|---|
 | `ScheduledRunJob` | a ogni scatto del cron `Mailroom:Schedule:Cron` (default `0 0/15 * * * ?`, ogni 15 minuti) | chiama `ScheduledRunner.RunAllAsync`: un giro per ogni casella attiva |
 | `OnDemandRunJob` | solo quando `QuartzRunDispatcher` lo invoca con `TriggerJob`; non ha un trigger proprio | esegue il giro indicato dal `RunId` nel `JobDataMap` (giro manuale, riapplica o cestino di un mittente) |
 | `PurgeTrashedMessagesJob` | a ogni scatto del cron `Mailroom:Retention:PurgeCron` (default `0 30 3 * * ?`, ogni giorno alle 03:30) | elimina dal DB le mail cestinate da più di `Mailroom:Retention:TrashedMessagesDays` giorni; allerte, esecuzioni dei processi, allegati estratti e contenuti archiviati seguono in cascata. Cancella dal disco i `.eml` archiviati di quelle mail (percorsi letti prima della DELETE, sempre sotto la root); i file degli allegati restano |
+| `ClerkDispatchJob` | ogni `Mailroom:Clerk:DispatchIntervalSeconds` secondi (default 60), dall'avvio | invia a dr-clerk le richieste in attesa (vedi [Come si avvia dr-clerk](#come-si-avvia-dr-clerk)); con `Mailroom:Clerk:BaseUrl` vuoto esce subito |
 
 - `ScheduledRunJob` ha `[DisallowConcurrentExecution]`: se il giro precedente dura più di 15 minuti, lo scatto successivo aspetta invece di sovrapporsi.
 - All'arresto del servizio, `ApplicationStopping` annulla i giri in corso tramite `RunCancellationRegistry`; poi `WaitForJobsToComplete = true` aspetta che si chiudano `Cancelled`. Senza l'annullamento Quartz aspetterebbe un giro che non si ferma, fino a essere ucciso.
@@ -301,13 +302,13 @@ sequenceDiagram
 |---------|----------------|------------------|
 | `Mailbox` | EmailAddress, EncryptedRefreshToken, HistoryId (`decimal(20,0)`), BackfillPageToken, BackfillCompleted, MessagesTotal (totale Gmail da `getProfile`, letto all'avvio e alla ripresa del backfill: denominatore dell'avanzamento), Status (Active / TokenRevoked / Disabled = in pausa / Deleted), LastRunAtUtc, LastError, LastErrorRunId (giro che ha registrato `LastError`) | UNIQUE(EmailAddress) |
 | `Message` | MailboxId, GmailMessageId, ThreadId, SenderAddress (minuscolo), SenderName, Subject, ReceivedAtUtc, `YearMonth` (`int` calcolato persistito: `YEAR*100+MONTH`, es. 202610), Labels, HasAttachments, IsSent (posta inviata: label `SENT` o mittente = indirizzo della casella, calcolato in ingestione dalle label complete; D20) | UNIQUE(MailboxId, GmailMessageId); IX(MailboxId, SenderAddress, YearMonth) |
-| `Filter` | MailboxId (null = tutte), Name, SenderAddress, SubjectMatchType (null / StartsWith / Contains / Regex), SubjectValue, AttachmentSubfolder, IsEnabled | CHECK: SubjectMatchType e SubjectValue entrambi valorizzati o entrambi null; IX(SenderAddress) |
+| `Filter` | MailboxId (null = tutte), Name, SenderAddress, SubjectMatchType (null / StartsWith / Contains / Regex), SubjectValue, AttachmentSubfolder, ClerkJob (null / BustePaga / Cu / Bollette / Fatture: job di dr-clerk da avviare, solo con l'estrazione), IsEnabled | CHECK: SubjectMatchType e SubjectValue entrambi valorizzati o entrambi null; IX(SenderAddress) |
 | `FilterProcess` | FilterId, ProcessType (AttachmentExtraction / Alert / ContentArchive) | PK(FilterId, ProcessType) |
 | `Run` | MailboxId, Trigger (Scheduled / Manual / Reapply / TrashSender), FilterId e RequestedProcesses (solo Reapply), SenderAddress e TrashReceivedBeforeUtc (solo TrashSender), Status (Running / Completed / Failed / Skipped / Cancelled), StartedAtUtc, EndedAtUtc, MessagesRead, MessagesProcessed, ErrorCount, ErrorSummary | IX(MailboxId, StartedAtUtc) |
 | `ProcessExecution` | MessageId, ProcessType, Status, Error, ProcessedAtUtc | UNIQUE(MessageId, ProcessType) |
 | `Alert` | MessageId, SenderAddress, Subject, ReceivedAtUtc, CreatedAtUtc, ConsumedAtUtc | UNIQUE(MessageId); IX(ConsumedAtUtc) |
 | `AlertFilter` | AlertId, FilterId | PK(AlertId, FilterId) |
-| `ExtractedAttachment` | MessageId, PartId, OriginalFileName, RelativePath, SizeBytes, Sha256, SavedAtUtc | UNIQUE(MessageId, PartId) |
+| `ExtractedAttachment` | MessageId, PartId, OriginalFileName, RelativePath, SizeBytes, Sha256, SavedAtUtc, ClerkJob (copiato dal filtro al salvataggio), ClerkNotifiedAtUtc (null = richiesta a dr-clerk in attesa) | UNIQUE(MessageId, PartId); IX filtrato `IX_ExtractedAttachment_ClerkPending`(ClerkJob, Id) sulle sole richieste in attesa |
 | `ArchivedMessageContent` | MessageId, RelativePath (`.eml` relativo alla root degli allegati), SizeBytes, Sha256, ArchivedAtUtc (D22) | UNIQUE(MessageId); FK verso Message in cascata |
 
 Gli enum (Status, Trigger, ProcessType…) sono salvati come **testo**: le tabelle restano leggibili anche da SQL.
@@ -337,6 +338,21 @@ erDiagram
 
 ---
 
+## Come si avvia dr-clerk
+
+dr-clerk è il servizio che estrae i dati dai PDF salvati da dr-mailroom: legge la stessa cartella degli allegati, in sola lettura. Un filtro con l'estrazione può indicare un job di dr-clerk (`Filter.ClerkJob`): quando salva allegati nuovi, dr-mailroom chiede a dr-clerk di avviarlo. dr-clerk non cambia.
+
+| Passo | Dove | Cosa succede |
+|---|---|---|
+| 1. Salvataggio | `AttachmentExtractionProcess` | l'allegato nuovo riceve il `ClerkJob` del filtro che decide la sottocartella (primo filtro per Id con l'estrazione) **nella stessa INSERT**: nessuna seconda scrittura da tenere allineata, nessuna richiesta persa se il servizio si ferma |
+| 2. Lettura | `ClerkDispatcher`, chiamato da `ClerkDispatchJob` | raggruppa le richieste in attesa per job e legge l'Id più alto di ciascun gruppo |
+| 3. Invio | `ClerkClient` | una `POST {BaseUrl}/api/v1/jobs/{job}` per job, con la chiave nell'header `X-Api-Key`. I job di dr-clerk leggono tutta la cartella: una chiamata copre tutti gli allegati del job |
+| 4. Chiusura | `AttachmentProvider.MarkClerkNotifiedAsync` | solo se dr-clerk risponde `202` con un run `Queued` (non ancora partito, quindi leggerà anche questi file) si valorizza `ClerkNotifiedAtUtc`, e solo fino all'Id letto al passo 2: un allegato salvato durante la chiamata resta in attesa |
+
+Ogni altro esito lascia la richiesta in attesa per lo scatto successivo: dr-clerk spento o non raggiungibile, timeout, `503` (database di dr-clerk non pronto o coda piena), `401` (chiave errata), run già `Running` (potrebbe aver letto la cartella prima dei file nuovi). Il job è sempre lo stesso: anche la riapplica di un filtro avvia dr-clerk, ma solo per gli allegati che salva davvero.
+
+Scelte: HTTP e non un broker di messaggi (un produttore e un consumatore, nessun broker sul PC; la tabella degli allegati fa già da coda persistente); invio periodico e non a fine giro (copre giro normale, riapplica, riavvii e dr-clerk spento con un solo meccanismo). `ClerkNotifiedAtUtc` dice che dr-clerk ha accodato il job, **non** che il documento sia stato estratto: l'esito lo conosce solo dr-clerk (`GET /api/v1/jobs/{id}`).
+
 ## Cosa il servizio non fa
 
 - **Non scrive su Gmail**: niente label, niente stato letto, niente cancellazioni.
@@ -354,5 +370,7 @@ erDiagram
 | Arresto brusco **tra il salvataggio dei messaggi e i processi** | i messaggi di quel blocco restano indicizzati senza processi | riapplica del filtro; all'avvio il giro interrotto viene chiuso come `Failed` |
 | `HasAttachments` dedotto dal tipo MIME `multipart/mixed` | con `format=metadata` Gmail non elenca le parti: alcune mail con allegati inline possono risultare senza | nessuno necessario: l'estrazione legge sempre le parti reali (`format=full`) |
 | Riapplica e giro manuale verificano la casella e poi la affidano allo scheduler | in una finestra brevissima un altro giro può prendere il lock prima | il giro parte e chiude come `Skipped`, senza effetti sui dati |
+| Invio a dr-clerk con un job sempre `Running` | se un job di dr-clerk dura più dell'intervallo di invio, la richiesta resta in attesa finché il run non finisce | nessuno necessario: allo scatto dopo la fine del run la richiesta parte |
+| Richiesta a dr-clerk accolta ma run poi fallito | `ClerkNotifiedAtUtc` è valorizzato anche se dr-clerk non ha estratto il documento | i file `Retry` dr-clerk li riprende da solo; per i `Failed` serve il suo `reprocess` |
 
-*Revisione v2.4 — 2026-11-06 — claude-opus-5-5*
+*Revisione v2.5 — 2026-12-15 16:00 — claude-opus-5-5 — avvio dei job di dr-clerk*

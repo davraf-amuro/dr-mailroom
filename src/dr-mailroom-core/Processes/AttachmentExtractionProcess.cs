@@ -52,7 +52,7 @@ public class AttachmentExtractionProcess(
                     continue;
                 }
 
-                await SavePartAsync(context.Session, message, part, directory, cancellationToken);
+                await SavePartAsync(context.Session, message, part, directory, context.Match.ClerkJob, cancellationToken);
                 saved++;
             }
 
@@ -73,12 +73,16 @@ public class AttachmentExtractionProcess(
         }
     }
 
-    /// <summary>Scarica una parte, la scrive su file temporaneo, la rinomina nel nome finale e la registra a DB.</summary>
+    /// <summary>
+    /// Scarica una parte, la scrive su file temporaneo, la rinomina nel nome finale e la registra a DB.
+    /// La richiesta a dr-clerk (job del filtro) entra nella stessa riga: nessuna doppia scrittura da tenere allineata.
+    /// </summary>
     private async Task SavePartAsync(
         IGmailSession session,
         Message message,
         GmailAttachmentPart part,
         string directory,
+        ClerkJob? clerkJob,
         CancellationToken cancellationToken)
     {
         // Chiamo Gmail: contenuto dell'allegato
@@ -109,6 +113,7 @@ public class AttachmentExtractionProcess(
                 SizeBytes = content.LongLength,
                 Sha256 = Convert.ToHexStringLower(SHA256.HashData(content)),
                 SavedAtUtc = DateTime.UtcNow,
+                ClerkJob = clerkJob,
             }, cancellationToken);
         }
         catch

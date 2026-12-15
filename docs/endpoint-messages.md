@@ -30,7 +30,7 @@ Tutti gli endpoint richiedono la chiave API nell'header `x-api-key`.
 | Entity | `Message`, `ExtractedAttachment`, `ArchivedMessageContent` | Mail, allegato salvato, contenuto archiviato |
 | DTO | `SenderMessageDto` | `id`, `gmailMessageId`, `subject`, `receivedAtUtc`, `labels`, `hasAttachments` |
 | DTO | `SenderMessagePageDto` | `items`, `page`, `pageSize`, `totalCount` |
-| DTO | `AttachmentDto` | `id`, `partId`, `originalFileName`, `relativePath`, `sizeBytes`, `sha256`, `savedAtUtc` |
+| DTO | `AttachmentDto` | `id`, `partId`, `originalFileName`, `relativePath`, `sizeBytes`, `sha256`, `savedAtUtc`, `clerkJob` (job di dr-clerk, null = nessuno), `clerkNotifiedAtUtc` (quando dr-clerk ha accodato il job; null con `clerkJob` valorizzato = in attesa) |
 | DTO | `TrashSenderRequest` / `TrashSenderStartedDto` | body `mailboxId`, `senderAddress`, `receivedBeforeUtc`, `withoutAttachmentsOnly` / risposta `runId`, `messagesToTrash` |
 
 Accesso DB: sì. Servizi esterni: Gmail, solo per "Elimina tutte" (scope `gmail.modify`, token separato).
@@ -169,4 +169,4 @@ x-api-key: {{apiKey}}
 Per gli altri casi d'uso fare riferimento a `src/dr-mailroom-api/dr-mailroom-api.http`.
 
 ---
-*Revisione v1.4 — 2026-10-21 22:45 — claude-opus-5-5 — `withoutAttachmentsOnly`, `gmailMessageId`*
+*Revisione v1.5 — 2026-12-15 16:00 — claude-opus-5-5 — stato della richiesta a dr-clerk negli allegati. v1.4: `withoutAttachmentsOnly`, `gmailMessageId`*

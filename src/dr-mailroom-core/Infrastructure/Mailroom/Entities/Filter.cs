@@ -32,6 +32,10 @@ public class Filter
     [Column("AttachmentSubfolder")]
     public string? AttachmentSubfolder { get; set; }
 
+    /// <summary>Job di dr-clerk da avviare per gli allegati salvati da questo filtro; null = nessuno.</summary>
+    [Column("ClerkJob")]
+    public ClerkJob? ClerkJob { get; set; }
+
     [Column("IsEnabled")]
     public bool IsEnabled { get; set; } = true;
 

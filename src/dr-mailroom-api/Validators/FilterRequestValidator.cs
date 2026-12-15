@@ -25,7 +25,9 @@ public class FilterRequestValidator : IValidator<FilterRequest>
         ValidationRules.OptionalMailboxId(errors, input.MailboxId);
         ValidationRules.SubjectCondition(errors, input.SubjectMatchType, input.SubjectValue);
         var processes = ValidationRules.Processes(errors, input.Processes, required: true);
-        ValidationRules.AttachmentSubfolder(errors, input.AttachmentSubfolder, processes.Contains(ProcessType.AttachmentExtraction));
+        var extractsAttachments = processes.Contains(ProcessType.AttachmentExtraction);
+        ValidationRules.AttachmentSubfolder(errors, input.AttachmentSubfolder, extractsAttachments);
+        ValidationRules.ClerkJob(errors, input.ClerkJob, extractsAttachments);
 
         return ValidationResult.From(errors);
     }

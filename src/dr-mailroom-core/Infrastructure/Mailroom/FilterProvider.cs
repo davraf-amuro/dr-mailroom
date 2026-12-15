@@ -91,6 +91,7 @@ public class FilterProvider(MailroomDbContext context, ILogger<FilterProvider> l
         existing.SubjectMatchType = updated.SubjectMatchType;
         existing.SubjectValue = updated.SubjectValue;
         existing.AttachmentSubfolder = updated.AttachmentSubfolder;
+        existing.ClerkJob = updated.ClerkJob;
         existing.IsEnabled = updated.IsEnabled;
 
         var wanted = updated.Processes.Select(p => p.ProcessType).ToHashSet();

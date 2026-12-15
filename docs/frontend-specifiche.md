@@ -169,6 +169,7 @@ Creazione con `POST /api/v1/filters` (201 + filtro creato), modifica con `PUT /a
 | `subjectValue` | testo, visibile solo con una condizione | obbligatorio con un tipo, massimo 500; con `Regex` deve compilare |
 | `processes` | checkbox "Estrai allegati" (`AttachmentExtraction`), "Crea allerta" (`Alert`) | almeno uno, nessun duplicato |
 | `attachmentSubfolder` | testo, visibile con "Estrai allegati" | obbligatorio con l'estrazione; relativo, senza `..` né caratteri non validi, massimo 200 |
+| `clerkJob` | select "Dopo lo scarico avvia su dr-clerk": Nessuno (null) / Buste paga / CU / Bollette / Fatture, visibile con "Estrai allegati" | facoltativo; ammesso solo con l'estrazione |
 | `isEnabled` | interruttore | default attivo |
 
 Testo d'aiuto sotto `subjectMatchType`: *"Un filtro ha al più una condizione sull'oggetto. Per più condizioni crea più filtri con lo stesso mittente."*
@@ -384,4 +385,4 @@ Sono tutti i path esposti dalla Fase 15 (`/openapi/v1.json`).
 - Codice: `src/dr-mailroom-api/Endpoints/`, `src/dr-mailroom-api/Dto/`, `src/dr-mailroom-api/Validators/`, `src/dr-mailroom-api/Services/MailboxService.cs`
 - Architettura: [architettura.md](architettura.md)
 
-*Revisione v1.8 — 2026-12-08 12:13 — claude-sonnet-5-5 — tabella mittenti ordinata per ultima ricezione, salto diretto a una pagina*
+*Revisione v1.9 — 2026-12-15 16:00 — claude-opus-5-5 — select del job di dr-clerk nel form del filtro. v1.8: tabella mittenti ordinata per ultima ricezione, salto diretto a una pagina*
