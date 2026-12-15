@@ -165,6 +165,12 @@ Il container gira con il fuso **`Europe/Rome`**: gli orari nei log, la data nel 
 
 > ⚠️ **Il key ring è indispensabile.** I refresh token salvati nel database si decifrano solo con le chiavi di `./data/keys`. Se perdi la cartella devi ricollegare tutte le caselle. Includila nei backup, insieme al database.
 
+### Accesso dagli altri dispositivi
+
+Il compose aggancia il container anche alla rete esterna `spectre-net` di `nginx-proxy` (`C:\docker\nginx-proxy`), che va avviato prima. Il proxy inoltra `http://mailroom.spectre.local/api/` a `http://dr-mailroom-api:8080`, senza riscrivere il percorso: frontend e API stanno sulla stessa origine, quindi dagli altri dispositivi della rete di casa basta risolvere `mailroom.spectre.local` verso il PC. Nel `config.json` del frontend `apiBaseUrl` vale `http://mailroom.spectre.local`.
+
+Il collegamento di una casella Gmail funziona solo dal PC: il redirect URI registrato su Google è `http://localhost:5180/…`.
+
 La porta host resta **5180**: è quella del redirect URI registrato su Google.
 
 Il container gira come utente non root (`app`) e ascolta sulla porta 8080 interna. Il binario è lo stesso dell'avvio locale.
@@ -217,4 +223,4 @@ dotnet format test/dr-mailroom-tests/dr-mailroom-tests.csproj --verify-no-change
 - Container: `Dockerfile`, `docker-compose.yml`, `.env.example`
 - Piano: `.ai/plans/2026-10-02-mailroom-gmail-reader/plan.md` (C7, C10, C11, D12, T6)
 
-*Revisione v1.6 — 2026-12-15 16:00 — claude-opus-5-5 — avvio dei job di dr-clerk. v1.5: log su Graylog. v1.4: key ring unico quando locale e container condividono il DB*
+*Revisione v1.7 — 2026-12-15 17:00 — claude-opus-5-5 — accesso dagli altri dispositivi tramite nginx-proxy. v1.6: avvio dei job di dr-clerk. v1.5: log su Graylog. v1.4: key ring unico quando locale e container condividono il DB*

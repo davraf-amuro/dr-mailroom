@@ -372,5 +372,6 @@ Scelte: HTTP e non un broker di messaggi (un produttore e un consumatore, nessun
 | Riapplica e giro manuale verificano la casella e poi la affidano allo scheduler | in una finestra brevissima un altro giro può prendere il lock prima | il giro parte e chiude come `Skipped`, senza effetti sui dati |
 | Invio a dr-clerk con un job sempre `Running` | se un job di dr-clerk dura più dell'intervallo di invio, la richiesta resta in attesa finché il run non finisce | nessuno necessario: allo scatto dopo la fine del run la richiesta parte |
 | Richiesta a dr-clerk accolta ma run poi fallito | `ClerkNotifiedAtUtc` è valorizzato anche se dr-clerk non ha estratto il documento | i file `Retry` dr-clerk li riprende da solo; per i `Failed` serve il suo `reprocess` |
+| Collegamento di una casella Gmail da un altro dispositivo | il redirect URI registrato su Google è `http://localhost:5180/…`: fuori dal PC il browser non torna all'API | collegare le caselle dal PC; il resto del frontend funziona da ogni dispositivo tramite `http://mailroom.spectre.local` |
 
-*Revisione v2.5 — 2026-12-15 16:00 — claude-opus-5-5 — avvio dei job di dr-clerk*
+*Revisione v2.6 — 2026-12-15 17:00 — claude-opus-5-5 — limite del collegamento Gmail dagli altri dispositivi. v2.5: avvio dei job di dr-clerk*
