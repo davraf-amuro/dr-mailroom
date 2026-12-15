@@ -26,10 +26,11 @@ Per uno sviluppatore senior che entra nel progetto. Spiega cosa ha di specifico 
 | Data Protection | 10.0.12 | Cifra i refresh token. Il key ring sta su file, fuori dal DB |
 | System.Threading.RateLimiting | 10.0.12 | Rispetta la quota Gmail per casella (`QuotaUnitsPerMinute`) |
 | SimpleAuthenticationTools | 3.1.27 | Chiave API nell'header `x-api-key` |
-| Serilog | 10.0.0 | Log strutturati con `ThreadId` e `TaskId` |
+| Serilog + sink Console, File, Graylog | 10.0.0 / 6.1.1 / 7.0.0 / 3.1.1 | Log strutturati con `ThreadId` e `TaskId`; sink e livelli in `appsettings.json` (sezione `Serilog`); Graylog via GELF UDP in container |
+| MimeKit | 4.18.1 | Dal `.eml` archiviato al testo leggibile (`ContentArchive`) |
 | xUnit + EF InMemory + WebApplicationFactory | 2.9.3 / 10.0.12 | Test senza Gmail e senza SQL Server |
 
-Le decisioni sono numerate (D1–D20, T1–T12, C1–C12) e spiegate in [architettura.md](architettura.md). Nel codice i commenti le citano, per esempio `(D18)`.
+Le decisioni sono numerate (D1–D22, T1–T12, C1–C12) e spiegate in [architettura.md](architettura.md). Nel codice i commenti le citano, per esempio `(D18)`.
 
 ---
 
@@ -75,8 +76,8 @@ dr-mailroom.slnx
 | `Services/` | Un servizio per risorsa, tra handler e provider. `ServiceResult` / `ServiceOutcome` per esiti Ok, Invalid, NotFound, Conflict |
 | `Validators/` | Un `IValidator<T>` per ogni body e filtro di query. `ValidationRules.cs` raccoglie le regole comuni |
 | `Dto/` | Un record per file, con `static Projection` EF-traducibile |
-| `Scheduling/` | Job Quartz (`ScheduledRunJob`, `OnDemandRunJob`) e `QuartzRunDispatcher` |
-| `Infrastructure/` | Avvio resiliente del DB e `TaskIdEnricher` di Serilog |
+| `Scheduling/` | Job Quartz (`ScheduledRunJob`, `OnDemandRunJob`, `PurgeTrashedMessagesJob`, `ClerkDispatchJob`) e `QuartzRunDispatcher` |
+| `Infrastructure/` | `Database/` (avvio resiliente, gestione errori DB) e `Logging/` (`TaskIdEnricher` di Serilog) |
 | `Transformers/` | `AddDocumentInformations` per il documento OpenAPI |
 | `Program.cs` | Composizione dell'host |
 
@@ -88,7 +89,8 @@ dr-mailroom.slnx
 | `Gmail/` | `GmailReader`, `GmailSession`, `GmailAuthorizer`, eccezioni (`TokenRevokedException`, `HistoryExpiredException`) |
 | `Ingestion/` | `MailboxIngestionService`: lettura dei messaggi e statistiche |
 | `Filtering/` | `FilterMatcher`: mittente + condizione sull'oggetto, regex con timeout |
-| `Processes/` | `IMessageProcess` e le due implementazioni: `AttachmentExtractionProcess`, `AlertProcess` |
+| `Processes/` | `IMessageProcess` e le tre implementazioni: `AttachmentExtractionProcess`, `AlertProcess`, `ContentArchiveProcess` |
+| `Clerk/` | `ClerkClient` (HTTP verso dr-clerk), `ClerkDispatcher` (invio delle richieste in attesa), `ClerkJobRoutes` |
 | `Runs/` | `RunOrchestrator`, `MessageProcessingQueue`, `MailboxLock`, `RunCancellationRegistry`, `ScheduledRunner` |
 | `Security/` | Cifratura dei token e firma dello `state` OAuth |
 | `Configuration/` | Opzioni tipizzate `Mailroom:*` validate all'avvio |
@@ -134,7 +136,7 @@ Tutte le istruzioni sono in `.github/instructions/`.
 
 - **Piano prima del codice.** Ogni task con almeno 2 operazioni ha un piano in `.ai/plans/<YYYY-MM-DD>-<slug>/plan.md`, da far approvare prima di eseguire. Regole in `plan-tracking.instructions.md` e `dev-cycle.instructions.md`.
 - **Brief.** Le richieste scritte dall'utente stanno in `briefs/`. Un brief genera sempre un piano.
-- **Branch.** Il branch principale è `main`. Il repository al momento **non ha un remote**. Convenzioni di naming dei branch e di PR: da verificare con il team.
+- **Branch.** Il branch principale è `main`; il remote è `https://github.com/davraf-amuro/dr-mailroom`. I piani si eseguono in un branch `plan/<slug>` e si integrano con una pull request.
 - **Test:**
   ```powershell
   dotnet test dr-mailroom.slnx
@@ -146,7 +148,7 @@ Tutte le istruzioni sono in `.github/instructions/`.
   dotnet format src/dr-mailroom-core/dr-mailroom-core.csproj --verify-no-changes
   dotnet format test/dr-mailroom-tests/dr-mailroom-tests.csproj --verify-no-changes
   ```
-- **CI/CD:** nessuna pipeline nel repository. Il rilascio è `docker compose up -d --build` su Docker locale.
+- **CI/CD:** nessuna pipeline nel repository. Il rilascio è `docker compose up -d --build` su Docker locale; servono prima gli stack `dr-graylog` (rete `graylog-net`) e `nginx-proxy` (rete `spectre-net`).
 
 ---
 
@@ -180,4 +182,4 @@ Regola completa: `.github/instructions/sensitive-data.instructions.md`. In sinte
 Per i dubbi non coperti da questi file: Davide Raffagli.
 
 ---
-*Revisione v1.1 — 2026-10-11 17:25 — claude-opus-5-5*
+*Revisione v1.2 — 2026-12-15 18:00 — claude-opus-5-5 — D1–D22, processi, job, Graylog, remote GitHub*

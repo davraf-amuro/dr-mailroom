@@ -86,7 +86,7 @@ Per generare una chiave API casuale in PowerShell:
 
 ## Come creare o aggiornare il database
 
-La migration crea 9 tabelle, gli indici UNIQUE, il vincolo `CK_Filter_Subject` e le viste `vw_SenderStats` e `vw_SenderMonthlyStats`.
+Le migration creano 10 tabelle, gli indici UNIQUE, il vincolo `CK_Filter_Subject` e le viste `vw_SenderStats` e `vw_SenderMonthlyStats`.
 
 ```powershell
 dotnet ef database update --project src/dr-mailroom-core --startup-project src/dr-mailroom-api
@@ -117,7 +117,7 @@ dotnet run --project src/dr-mailroom-api --launch-profile http
 
 In VS Code ci sono i profili `Debug dr-mailroom-api (http)` e `(https)` in `.vscode/launch.json`. Richieste di esempio pronte: `src/dr-mailroom-api/dr-mailroom-api.http`.
 
-Se il database non risponde, l'API parte comunque in **stato degradato**: `status` riporta `databaseReady: false` e `POST /api/v1/status/retry-database` ritenta la connessione.
+Se il database non risponde, l'API parte comunque in **stato degradato**: `status` riporta `databaseReady: false` e `POST /api/v1/status/retry-database` ritenta la connessione. Queste verifiche rispondono subito, senza attese. Il resto del codice ritenta da solo i guasti transitori di SQL Server (fino a 6 tentativi, attesa massima 30 secondi): un riavvio breve del database non ferma i giri.
 
 All'avvio i giri rimasti `Running` dopo un arresto brusco vengono chiusi come `Failed`, così la casella non resta bloccata.
 
@@ -223,4 +223,4 @@ dotnet format test/dr-mailroom-tests/dr-mailroom-tests.csproj --verify-no-change
 - Container: `Dockerfile`, `docker-compose.yml`, `.env.example`
 - Piano: `.ai/plans/2026-10-02-mailroom-gmail-reader/plan.md` (C7, C10, C11, D12, T6)
 
-*Revisione v1.7 — 2026-12-15 17:00 — claude-opus-5-5 — accesso dagli altri dispositivi tramite nginx-proxy. v1.6: avvio dei job di dr-clerk. v1.5: log su Graylog. v1.4: key ring unico quando locale e container condividono il DB*
+*Revisione v1.8 — 2026-12-15 18:00 — claude-opus-5-5 — conteggio tabelle, retry SQL. v1.7: accesso dagli altri dispositivi tramite nginx-proxy. v1.6: avvio dei job di dr-clerk. v1.5: log su Graylog. v1.4: key ring unico quando locale e container condividono il DB*

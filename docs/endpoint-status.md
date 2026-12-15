@@ -21,6 +21,8 @@ Accesso DB: sì, tramite `MailroomDbContext` (solo verifica di connessione e ini
 
 All'avvio, se il database non risponde, l'API parte lo stesso in **stato degradato**. Questi endpoint restano raggiungibili e permettono di ritentare.
 
+Le due verifiche usano un contesto **senza retry** (`SkipRetry`): rispondono subito anche con SQL Server spento. Il resto dell'applicazione invece ritenta i guasti transitori con la execution strategy di EF Core (vedi T11 in [architettura.md](architettura.md)).
+
 ## Descrizione endpoint
 
 | Metodo | URL | Descrizione | Parametri | Risposta |
@@ -57,4 +59,4 @@ flowchart LR
 Per i casi d'uso fare riferimento a `src/dr-mailroom-api/dr-mailroom-api.http`.
 
 ---
-*Revisione v1.0 — 2026-10-08 23:03 — claude-opus-5-5*
+*Revisione v1.1 — 2026-12-15 18:00 — claude-opus-5-5 — verifiche senza retry*

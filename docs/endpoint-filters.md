@@ -27,7 +27,7 @@ Tutti gli endpoint richiedono la chiave API nell'header `x-api-key`.
 | Provider | `FilterProvider`, `MailboxProvider`, `MessageProvider`, `ArchiveProvider` (in `src/dr-mailroom-core/Infrastructure/Mailroom/`) | Filtri, verifica della casella, mail indicizzate, contenuti archiviati |
 | Dominio | `FilterMatcher` (in `src/dr-mailroom-core/Filtering/`) | Valuta mittente e condizione sull'oggetto |
 | Entity | `Filter`, `FilterProcess`, `Message` | Filtro, processi associati, mail indicizzate |
-| DTO | `FilterDto`, `FilterSummaryDto`, `FilterPreviewDto`, `MessageSummaryDto`, `FilterMessagePageDto`, `FilterMessageDto`, `RunsStartedDto` | Risposte |
+| DTO | `FilterDto` (con `clerkJob`), `FilterSummaryDto`, `FilterPreviewDto`, `MessageSummaryDto`, `FilterMessagePageDto`, `FilterMessageDto`, `RunsStartedDto` | Risposte |
 
 Accesso DB: sì. Servizi esterni: no (la riapplica legge Gmail dentro il giro, non nella richiesta).
 
@@ -141,4 +141,4 @@ Il giro parte in background. Il suo avanzamento si legge con `GET /api/v1/runs/{
 Per i casi d'uso fare riferimento a `src/dr-mailroom-api/dr-mailroom-api.http`.
 
 ---
-*Revisione v1.4 — 2026-12-15 16:00 — claude-opus-5-5 — `clerkJob` nel filtro*
+*Revisione v1.5 — 2026-12-15 18:00 — claude-opus-5-5 — `clerkJob` nel DTO del filtro. v1.4: `clerkJob` nel filtro*
