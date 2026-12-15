@@ -16,4 +16,12 @@ services:
       - ${ATTACHMENTS_HOST_PATH:-./data/attachments}:/data/attachments
       - ${KEYS_HOST_PATH:-./data/keys}:/data/keys
       - ${LOGS_HOST_PATH:-./data/logs}:/app/logs
+    networks:
+      - default
+      - graylog-net
     restart: unless-stopped
+
+networks:
+  # Creata dallo stack dr-graylog (E:\Davide\Progetti\dr-graylog): va avviato prima di questo
+  graylog-net:
+    external: true
